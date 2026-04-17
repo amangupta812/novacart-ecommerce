@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+    --color-primary: #7c3aed;
+    /* Violet-600 - brighter for dark mode */
+    --color-secondary: #ec4899;
+    /* Pink-500 */
+    --color-dark: #030712;
+    /* Gray-950 - deeper dark */
+    --color-light: #f8fafc;
+    /* Slate-50 */
+
+    --font-sans: "Outfit", sans-serif;
+
+    --animate-float: float 6s ease-in-out infinite;
+    --animate-gradient-x: gradient-x 15s ease infinite;
+}
+
+@keyframes float {
+    0% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-20px);
+    }
+    100% {
+        transform: translateY(0px);
+    }
+}
+
+@keyframes gradient-x {
+    0%,
+    100% {
+        background-size: 200% 200%;
+        background-position: left center;
+    }
+    50% {
+        background-size: 200% 200%;
+        background-position: right center;
+    }
+}
+
+/* Custom Utilities */
+.glass-panel {
+    @apply bg-gray-900/40 backdrop-blur-xl border border-white/10 shadow-xl;
+}
+
+.text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-white via-primary to-secondary;
+}
+
+body {
+    @apply bg-dark text-light antialiased;
+}
