@@ -201,7 +201,6 @@ npm run dev
 🎓 B.Tech CSE | MERN Stack Developer
 
 * GitHub: https://github.com/amangupta812
-* Portfolio: (Add your portfolio link here)
 
 ---
 
