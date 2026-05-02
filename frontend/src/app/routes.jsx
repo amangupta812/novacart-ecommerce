@@ -15,6 +15,7 @@ import Login from '../features/auth/pages/Login';
 import Profile from '../features/auth/pages/Profile';
 import Orders from '../features/orders/pages/Orders';
 import Checkout from '../features/orders/pages/Checkout';
+import OrderSuccess from '../features/orders/pages/OrderSuccess';
 
 // Admin Pages
 import AdminOverview from '../features/admin/pages/AdminOverview';
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
                 element: <ProtectedRoute />,
                 children: [
                     { path: '/checkout', element: <Checkout /> },
+                    { path: '/order-success', element: <OrderSuccess /> },
                     { path: '/profile', element: <Profile /> },
                     { path: '/orders', element: <Orders /> },
                 ],

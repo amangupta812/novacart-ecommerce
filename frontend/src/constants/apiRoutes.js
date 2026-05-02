@@ -6,4 +6,5 @@ export const API_ROUTES = {
     ORDERS: '/orders',
     USERS: '/users',
     CATEGORIES: '/categories',
+    PAYMENTS: '/payments',
 };

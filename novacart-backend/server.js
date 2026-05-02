@@ -1,5 +1,7 @@
 const express = require("express");
 const dotenv = require("dotenv");
+dotenv.config();
+
 const cors = require("cors");
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
@@ -8,8 +10,8 @@ const orderRoutes = require("./routes/orderRoutes");
 const userRoutes = require("./routes/userRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
 
-dotenv.config();
 connectDB();
 
 const app = express();
@@ -23,6 +25,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/users", userRoutes); // 👈 Added User Routes
 app.use("/api/admin", adminRoutes);
 app.use("/api/categories", categoryRoutes); // 👈 Added Category Routes
+app.use("/api/payments", paymentRoutes);
 
 app.get("/", (req, res) => {
     res.send("NovaCart API Running 🚀");

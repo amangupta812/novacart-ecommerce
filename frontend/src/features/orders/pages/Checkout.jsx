@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useCart } from '../../../context/CartContext';
 import useAuth from '../../../hooks/useAuth';
 import orderService from '../orderService';
+import paymentService from '../paymentService';
 import authService from '../../auth/authService';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -12,7 +13,7 @@ const Checkout = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
-    const [step, setStep] = useState(1); // 1: Address, 2: Payment, 3: Success
+    const [step, setStep] = useState(1); // 1: Address, 2: Payment
 
     // Address State
     const [address, setAddress] = useState({
@@ -45,31 +46,72 @@ const Checkout = () => {
     const handlePlaceOrder = async () => {
         setLoading(true);
         try {
-            const orderData = {
-                orderItems: cart.map(item => ({
-                    product: item._id,
-                    quantity: item.quantity
-                })),
-                shippingAddress: address,
-                totalAmount: getCartTotal(),
-                paymentMethod: 'Credit Card' // Mock payment method
+            // 1. Create Razorpay order on backend
+            const totalAmount = getCartTotal();
+            const { razorpayOrderId, amount, currency, keyId } = await paymentService.createRazorpayOrder(totalAmount);
+
+            // 2. Open Razorpay Checkout Modal
+            const options = {
+                key: keyId,
+                amount: amount,
+                currency: currency,
+                name: "NovaCart",
+                description: "Purchase from NovaCart",
+                order_id: razorpayOrderId,
+                handler: async function (response) {
+                    try {
+                        // 3. Verify Payment
+                        const paymentData = {
+                            razorpayOrderId: response.razorpay_order_id,
+                            razorpayPaymentId: response.razorpay_payment_id,
+                            razorpaySignature: response.razorpay_signature,
+                            orderItems: cart.map(item => ({
+                                product: item._id,
+                                quantity: item.quantity
+                            })),
+                            totalAmount,
+                            shippingAddress: address,
+                        };
+
+                        const verifyResponse = await paymentService.verifyPayment(paymentData);
+                        
+                        if (verifyResponse.success) {
+                            clearCart();
+                            navigate(`/order-success?orderId=${verifyResponse.order._id}`);
+                        }
+                    } catch (verifyError) {
+                        console.error("Payment verification failed", verifyError);
+                        alert("Payment verification failed. If money was deducted, please contact support.");
+                    }
+                },
+                prefill: {
+                    name: user?.name || "",
+                    email: user?.email || "",
+                    contact: user?.phone || ""
+                },
+                theme: {
+                    color: "#3b82f6" // Matches our primary theme
+                }
             };
 
-            await orderService.createOrder(orderData);
-            clearCart();
-            setStep(3); // Move to Success step
-            setTimeout(() => {
-                navigate('/orders'); // Redirect to Order History after a delay
-            }, 3000);
+            const rzp1 = new window.Razorpay(options);
+            
+            rzp1.on('payment.failed', function (response){
+                console.error("Payment failed", response.error);
+                alert(`Payment Failed: ${response.error.description}`);
+            });
+
+            rzp1.open();
+
         } catch (error) {
-            console.error("Order Failed", error);
-            alert("Failed to place order. Please try again.");
+            console.error("Failed to initiate payment", error);
+            alert("Failed to initiate payment. Please try again.");
         } finally {
             setLoading(false);
         }
     };
 
-    if (cart.length === 0 && step !== 3) {
+    if (cart.length === 0) {
         return (
             <div className="min-h-screen pt-24 pb-12 px-4 text-center">
                 <h2 className="text-2xl text-white font-bold mb-4">Your Cart is Empty</h2>
@@ -164,8 +206,8 @@ const Checkout = () => {
                                         <div className="w-3 h-3 bg-primary rounded-full"></div>
                                     </div>
                                     <div>
-                                        <p className="text-white font-medium">Credit / Debit Card</p>
-                                        <p className="text-gray-500 text-xs">Secure payment via Stripe (Mock)</p>
+                                        <p className="text-white font-medium">Pay with Razorpay</p>
+                                        <p className="text-gray-500 text-xs">🔒 Secured connection (Credit/Debit/UPI)</p>
                                     </div>
                                 </div>
 
@@ -174,29 +216,16 @@ const Checkout = () => {
                                     <button
                                         onClick={handlePlaceOrder}
                                         disabled={loading}
-                                        className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-lg font-bold transition-colors flex items-center gap-2"
+                                        className="bg-[#3399cc] hover:bg-[#2b82ad] text-white px-8 py-3 rounded-lg font-bold transition-colors flex items-center gap-2"
                                     >
-                                        {loading ? <Loader className="animate-spin" size={20} /> : 'Place Order'}
+                                        {loading ? <Loader className="animate-spin" size={20} /> : 'Proceed to Pay'}
                                     </button>
                                 </div>
                             </div>
                         )}
                     </motion.div>
 
-                    {/* Success Message */}
-                    {step === 3 && (
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="bg-green-500/10 border border-green-500/30 rounded-2xl p-8 text-center"
-                        >
-                            <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <CheckCircle size={32} className="text-white" />
-                            </div>
-                            <h2 className="text-2xl font-bold text-green-400 mb-2">Order Placed Successfully!</h2>
-                            <p className="text-gray-300">Thank you for your purchase. Redirecting you to your orders...</p>
-                        </motion.div>
-                    )}
+                    {/* Success message handled by redirection */}
                 </div>
 
                 {/* Right Column: Order Summary */}
